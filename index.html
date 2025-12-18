@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Stardust Island</title>
+<link rel="icon" type="image/png" href="sdi.png">
+<style>
+/* Base Styles */
+body {margin:0;font-family:'Courier New',monospace;background:#f0f8ff;display:flex;justify-content:center;align-items:flex-start;min-height:100vh;position:relative; transition: background 0.3s, color 0.3s;}
+
+/* --- UI Size --- */
+.game {
+    max-width: 1200px; 
+    width: 95%; 
+    margin-top: 15px; 
+    background:#fff8ec;
+    padding:15px; 
+    border:2px solid #a67c52;
+    display:flex;
+    flex-direction:column;
+    box-sizing:border-box;
+    filter:none;
+    transition:filter 0.5s, background 0.3s;
+}
+
+/* Dark Mode Overrides */
+body.dark-mode { background: #000000; color: #ffffff; }
+body.dark-mode .game { background: #1a1a1a; border-color: #444; color: #eee; }
+body.dark-mode h1 { color: #d9b38c; }
+body.dark-mode .section, body.dark-mode .stat, body.dark-mode .logBox, body.dark-mode .progress, body.dark-mode .truckBar { background: #2d2d2d; border-color: #555; color: #fff; }
+body.dark-mode .tabs button { background: #444; color: #ccc; border-color: #666; }
+body.dark-mode .tabs button.active { background: #a16a42; color: #fff; }
+body.dark-mode #settingsPanel, body.dark-mode #cropSelectionModal { background: #1a1a1a; color: #fff; border-color: #a16a42; }
+
+h1 {text-align:center;margin-bottom:10px;color:#5a3e2b;font-size:26px;} 
+.container {display:flex;gap:8px;flex-wrap:nowrap;} 
+.tabs {display:flex;flex-direction: column;gap:4px;width:180px;flex-shrink:0;} 
+.tabs button {padding:10px;border:2px solid #8b5e3c;background:#d9b38c;color:#3e2f2f;cursor:pointer;font-weight:bold;text-align:left;border-radius:0; font-size: 13px;} 
+.tabs button.active {background:#a16a42;color:#fff;}
+.tabContent {flex:1;min-width:0;}
+.tabPane {display:none;}
+.tabPane.active {display:block;}
+.statBox {display:flex;justify-content: space-around;margin-bottom:10px;flex-wrap:wrap;} 
+
+/* --- STAT BOX STYLING MODIFIED (Text Scaling) --- */
+.stat {
+    background:#e0cda9;
+    padding:5px 8px; /* Reduced padding */
+    border:2px solid #b07a53;
+    text-align:center;
+    flex:1;
+    margin:0 4px;
+    box-sizing:border-box;
+    min-width:100px; /* Reduced min-width */
+    font-size: 12px; /* Base text smaller */
+    line-height: 1.2;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+} 
+.stat b {
+    font-size: 16px; /* Reduced size of main number */
+    display: block; 
+    margin-top: 2px;
+    /* Attempt to scale down if text is too long */
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+/* End Stat Box Styling */
+
+.section {background:#f2e6d0;padding:8px;border:2px solid #b07a53;margin-bottom:8px;box-sizing:border-box;} 
+button.action, button.buy {padding:5px 7px;border:2px solid #8b5e3c;cursor:pointer;margin-top:4px;font-weight:bold;border-radius:0;font-size:10px;} 
+button.action {background:#a16a42;color:#fff;}
+button.buy {background:#d9b38c;color:#3e2f2f;}
+button.deleteBtn {background:red;color:#fff;border:2px solid darkred;}
+button:disabled{background:#ccc;color:#666;cursor:not-allowed;}
+.progress {background:#e0cda9;height:12px;border:2px solid #b07a53;margin-top:5px;border-radius:0;position:relative;} 
+.progress div {height:100%;background:#a16a42;width:0%; transition: width 0.1s linear;}
+.logBox {background:#f7e0c5;height:90px;overflow-y:auto;padding:4px;border:2px solid #b07a53;margin-top:8px;font-size:11px;color:#3e2f2f;} 
+.item {display:flex;justify-content: space-between;align-items:center;margin-bottom:4px; font-size: 12px;} 
+.map {background:#cce6c8;height:250px;width:100%;border:2px solid #8b5e3c;margin-top:8px;display:flex;flex-wrap:wrap;align-content:flex-start;padding:4px;overflow-x:auto;overflow-y:auto;} 
+
+/* --- PROPERTY CARDS MODIFIED (Smaller) --- */
+#propertiesList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px; /* Added gap between properties */
+}
+.property {
+    margin: 0; /* Removed margin, using gap on parent */
+    white-space: normal;
+    text-align: center;
+    background: #d9b38c;
+    border: 2px solid #a16a42;
+    padding: 3px; 
+    font-size: 10px; 
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1 1 150px; /* Adjusted to allow 3-4 properties per row */
+    max-width: 250px; /* Cap width for better visual flow */
+    box-sizing: border-box;
+}
+.property.selected {background:#d0d0d0;}
+.property b { font-size: 11px; margin-bottom: 2px; }
+
+/* Buttons inside property card (Smaller) */
+.property button {
+    margin-top: 2px; /* Reduced margin */
+    font-size: 8px; /* Reduced button font size */
+    padding: 2px 3px; /* Reduced button padding */
+    width: 100%; 
+    box-sizing: border-box;
+    display: inline-block;
+}
+/* Ensure the button group is compact */
+.property .button-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    width: 100%;
+    margin-top: 5px;
+}
+.property .button-group button {
+    flex: 1 1 45%; /* Allows two buttons per line */
+    width: auto;
+}
+.property .button-group button:nth-child(3), .property .button-group button:nth-child(4) {
+    margin-top: 0;
+}
+/* --- END PROPERTY BUTTONS MODIFIED --- */
+
+.worker {margin:3px;flex:0 0 120px;white-space:normal;text-align:center;background:#d9b38c;border:2px solid #a16a42;padding:5px;font-size:10px;cursor:pointer; display: flex; flex-direction: column; align-items: center;} 
+
+/* New style for dedicated crop box */
+.crop-box {
+    background:#e0cda9;
+    padding: 10px;
+    border: 2px solid #b07a53;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.crop-box h3 {
+    margin: 0;
+    font-size: 14px;
+    color: #5a3e2b;
+}
+.crop-box .info {
+    font-size: 12px;
+}
+.crop-box .buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 5px;
+}
+/* Stock Market Buy Buttons are now wider and clearer */
+#cropStockMarketList .crop-box button {
+    flex: 1; 
+    min-width: 100px;
+    font-size: 12px;
+    padding: 8px 10px;
+}
+
+/* NEW: Stock Market Styles for a 'Proper' Look */
+.stock-header-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 2fr; /* Name, Price, Owned, Actions */
+    font-weight: bold;
+    padding: 8px 10px;
+    border-bottom: 2px solid #a67c52;
+    background: #d9b38c;
+    font-size: 13px;
+    margin-top: 10px;
+}
+.stock-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 2fr;
+    align-items: center;
+    padding: 10px;
+    border-bottom: 1px solid #b07a53;
+    margin-bottom: 0;
+    background: #f2e6d0;
+}
+.stock-row:last-child {
+    border-bottom: none;
+}
+.stock-info-name {
+    font-weight: bold;
+    font-size: 14px;
+}
+.stock-price {
+    text-align: right;
+}
+.stock-owned {
+    text-align: left; 
+    padding-left: 0; 
+    margin-left: +50px; 
+}.stock-actions {
+    display: flex;
+    gap: 5px;
+    justify-content: flex-end;
+}
+.stock-actions button {
+    flex-shrink: 0;
+    padding: 3px 5px;
+    font-size: 10px;
+}
+.stock-buy-btn { background: #5cb85c; color: white; border-color: #4cae4c; }
+.stock-sell-btn { background: #d9534f; color: white; border-color: #d43f3f; }
+.stock-sell-all { background: #cc4444; color: white; border-color: darkred; }
+
+/* Dark Mode Overrides for new styles */
+body.dark-mode .stock-header-grid { background: #444; border-color: #666; color: #eee; }
+body.dark-mode .stock-row { background: #2d2d2d; border-color: #555; }
+body.dark-mode .stock-buy-btn { background: #3c763d; color: #fff; border-color: #3c763d; }
+body.dark-mode .stock-sell-btn { background: #a94442; color: #fff; border-color: #a94442; }
+body.dark-mode .stock-sell-all { background: #880000; color: #fff; border-color: #660000; }
+/* END NEW: Stock Market Styles */
+
+
+/* Modal for Crop Selection */
+#cropSelectionModal {
+    display: none; 
+    position: fixed;
+    z-index: 1002;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0,0,0,0.4); 
+    padding-top: 50px;
+}
+
+.modal-content {
+    background-color: #fefefe;
+    margin: auto; 
+    padding: 20px;
+    border: 2px solid #a67c52;
+    width: 80%;
+    max-width: 600px;
+    box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2), 0 6px 20px 0 rgba(0,0,0,0.19);
+    animation-name: animatetop;
+    animation-duration: 0.4s
+}
+
+@keyframes animatetop {
+    from {top: -300px; opacity: 0}
+    to {top: 0; opacity: 1}
+}
+
+.close-btn {
+    color: #aaa;
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+}
+
+.close-btn:hover,
+.close-btn:focus {
+    color: #000;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.crop-selection-list {
+    margin-top: 15px;
+}
+
+
+.truckContainer {display:flex;align-items:center;gap:4px;margin-top:4px; font-size: 11px;} 
+.truckBar {width:80px;height:10px;background:#e0cda9;border:2px solid #b07a53;position:relative;} 
+.truckBar div {height:100%;background:#a16a42;width:0%;}
+#settingsButton {position:fixed;bottom:15px;right:15px;width:35px;height:35px;border-radius:50%;border:2px solid #8b5e3c;background:#d9b38c;color:#3e2f2f;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;} 
+#settingsPanel {position:fixed;bottom:60px;right:15px;width:200px;background:#fff8ec;border:2px solid #a67c52;padding:8px;display:none;flex-direction:column;gap:8px;box-shadow:0 0 10px rgba(0,0,0,0.3);z-index:2000; font-size: 12px;} 
+.toggleSwitch {position:relative;display:inline-block;width:35px;height:18px;} 
+.toggleSwitch input{display:none;}
+.sliderSwitch {position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#ccc;transition:.4s;border-radius:18px;}
+.sliderSwitch:before {position:absolute;content:"";height:14px;width:14px;left:2px;bottom:2px;background:white;transition:.4s;border-radius:50%;}
+input:checked + .sliderSwitch {background:#a16a42;}
+input:checked + .sliderSwitch:before {transform:translateX(17px);}
+/* REMOVED #startScreen CSS RULE HERE */
+</style>
+</head>
+<body>
+<div class="game">
+<h1>🌟 Stardust Island</h1>
+<div class="statBox">
+<div class="stat">🏡 Farm: <b id="farmName">...</b></div>
+</div>
+<div class="container">
+<div class="tabs">
+<button data-tab="main" class="active">Overview</button>
+<button data-tab="cropsStoreTab">Seed Shop</button> <button data-tab="stocksTab" data-req="5">Stocks</button> <button data-tab="management">Management</button>
+<button data-tab="mapTab">Global Farms</button>
+<button data-tab="yourProperties">Your Properties</button>
+<button data-tab="workers">Hireable Farmhands</button>
+<button data-tab="prestige">Reputation</button>
+</div>
+<div class="tabContent">
+<div id="main" class="tabPane active">
+<div class="statBox">
+<div class="stat">💰 Coins<br><b id="money">0</b></div>
+<div class="stat"><span id="cropsStatLabel">🌱 Crops</span><br><b id="crops">0</b></div> 
+<div class="stat">🌾 Harvested Food<br><b id="food">0</b></div>
+<div class="stat">🌿 Crop Status<br><b id="stockStatus">N/A</b></div> 
+<div class="stat">👨‍🌾 Workers<br><b id="workersCount">0</b></div>
+</div>
+<div class="section">
+<h2>Manage Property: <span id="selectedPropertyName">None</span></h2>
+<div class="truckContainer">
+  <button class="action" id="sendTruck">Send Truck</button>
+  <span id="truckHeldDisplay">0/100</span>
+  <label id="autoDriveContainer" style="display:none;align-items:center;gap:5px;">
+    Auto Drive (Requires Driver)
+    <label class="toggleSwitch">
+      <input type="checkbox" id="autoDrive">
+      <span class="sliderSwitch"></span>
+    </label>
+  </label>
+  <div class="truckBar"><div id="truckCapacity"></div></div>
+</div>
+<div class="progress"><div id="truckProgress"></div></div>
+<div class="logBox" id="farmLog"></div>
+<button class="action" id="toggleGather">Start Gathering</button>
+<div class="section" id="propertyWorkers"></div>
+</div>
+</div>
+
+<div id="cropsStoreTab" class="tabPane">
+    <h2>Seed Shop (Global)</h2> <div class="section" style="font-size: 11px;">
+        <p>This market is for buying the seed/supply stock required to plant high-value crops (Corn, Potato, etc.) across all your properties.</p>
+        <p>Switching crops on a property is now done via the **Your Properties** tab.</p>
+    </div>
+    <div id="cropStockMarketList">
+        </div>
+</div>
+
+<div id="stocksTab" class="tabPane">
+    <h2>Investment Market</h2>
+    <div id="stockMarketLock" class="section">
+        <p style="text-align:center; color: red; font-weight: bold;">🔒 Market Access Requires Reputation Level 5.</p>
+        <p style="text-align:center;">Current Level: <span id="currentRepLevelDisplay">0</span></p>
+    </div>
+    <div id="stocksContent" style="display:none;">
+        <div class="section">
+            <h3 style="margin-top: 0;">Portfolio Summary</h3>
+            <p style="font-size: 13px;">Total Portfolio Value: <b id="totalStockValue" style="color:#a16a42;">$0</b></p>
+            <button class="action stock-sell-all" onclick="sellAllStocks()">Sell All Assets</button>
+        </div>
+        <div class="stock-header-grid">
+            <span style="text-align:left;">Company / Volatility</span>
+            <span style="text-align:right;">Price (Change)</span>
+            <span style="text-align:left;">Owned Shares (Value)</span>
+            <span style="text-align:right;">Actions</span>
+        </div>
+        <div id="stocksList">
+            </div>
+    </div>
+</div>
+<div id="management" class="tabPane">
+    <h2>Farm Management</h2>
+    <div class="section">
+        <h3>Farm Manager</h3>
+        <p id="managerStatus">Status: <b style="color:red;">Unemployed</b></p>
+        <p style="font-size:12px;">Hiring a Farm Manager for <b id="managerCostDisplay">$15,000</b> enables **Auto Stocking** for the **selected** high-value crop.</p>
+        <p style="font-size:12px;">Auto Stocking buys stock automatically when the selected crop runs out.</p>
+        <button class="buy" id="hireManagerBtn">Hire Manager</button>
+        <div id="managerSettings" style="margin-top: 10px; border-top: 1px solid #ccc; padding-top: 8px; display: none;">
+            <h4 style="margin-top: 0; font-size: 13px;">Auto Stock Settings</h4>
+            <p style="font-size: 12px; margin-bottom: 5px;">Restock when stock drops below what's needed for <span id="restockTicksDisplay">10</span> ticks.</p>
+            <input type="range" id="managerRestockTicksInput" min="1" max="50" step="1" value="10" style="width: 100%;">
+        </div>
+    </div>
+    <div class="section">
+        <h3>Global Stock Levels</h3>
+        <div id="globalStockLevels" style="font-size:12px;"></div>
+    </div>
+</div>
+
+<div id="mapTab" class="tabPane">
+<h2>Global Map</h2>
+<div class="map" id="map"></div>
+</div>
+<div id="yourProperties" class="tabPane">
+<h2>Your Properties</h2>
+<div class="section" id="propertiesList"></div>
+</div>
+<div id="workers" class="tabPane">
+<h2>Hireable Farmhands</h2>
+<div class="section" id="hireableWorkersList"></div>
+<div style="margin-top:5px;font-size:11px;">Next farmhand in: <span id="workerTimer">30</span>s</div>
+</div>
+<div id="prestige" class="tabPane">
+<h2>Reputation </h2>
+<div class="section">
+<p style="font-size:12px;">Your Reputation Level: <b id="reputationLevelDisplay">0</b></p>
+<p style="font-size:12px;">Boost your Stardust Island reputation to gain Skill Points (SP).</p>
+<p style="font-size:12px;">Skill Points: <b id="skillPointsDisplay">0</b></p>
+<p style="font-size:12px;">Next Boost Cost: <b id="reputationCostDisplay">1000</b> coins</p>
+<button class="action" id="boostReputationBtn">Boost Reputation</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<div id="cropSelectionModal" style="display:none;">
+    <div class="modal-content">
+        <span class="close-btn" onclick="document.getElementById('cropSelectionModal').style.display='none'">&times;</span>
+        <h2>Select Crop for <span id="modalPropertyName">...</span></h2>
+        <div id="cropSelectionPanel" class="crop-selection-list">
+            </div>
+    </div>
+</div>
+<audio id="bgMusic" src="ost.wav" loop></audio>
+<div id="settingsButton">⚙</div>
+<div id="settingsPanel">
+<label>
+  🌙 Dark Mode
+  <label class="toggleSwitch">
+    <input type="checkbox" id="darkMode">
+    <span class="sliderSwitch"></span>
+    </label>
+</label>
+<label>
+  Mute Music
+  <label class="toggleSwitch">
+    <input type="checkbox" id="muteMusic">
+    <span class="sliderSwitch"></span>
+    </label>
+</label>
+<label>
+  Music Volume
+  <input type="range" id="musicVolume" min="0" max="1" step="0.01" value="0.3">
+</label>
+<button class="action" onclick="resetGame()">Reset Game</button>
+</div>
+
+<script>
+// ---------- DATA ----------
+let data={
+money:100, 
+crops:0,
+food:0,
+stock: {corn: 0, potato: 0}, 
+prestige:0,gathering:false,farms:[],currentProperties:[],hireableWorkers:[],truckBusy:false,truckStorage:100,autoDrive:false,darkMode:false,
+selectedProperty:null,farmName:"",skillPoints:0,reputationCost:1000,upgrades:{truckSize:0,farmMultiplier:0,truckSpeed:0,workerCap:0,propertyCap:0,fortuneRarity:0},
+managerHired: false,
+managerRestockTicks: 10, 
+modalTargetPropertyId: null,
+stocks: [] // NEW: Stock market portfolio
+};
+// CROP CONFIG
+const crops = [
+    {id:'wheat', name:'Wheat', val:1, stockNeeded: 0, stockCost: 0, plantCost: 0, description: "Free, low-value base crop."},
+    {id:'corn', name:'Corn', val:3, stockNeeded: 1, stockCost: 0.5, plantCost: 50, description: "Requires stock to plant. Better value."},
+    {id:'potato', name:'Potato', val:7, stockNeeded: 1, stockCost: 1.5, plantCost: 150, description: "Requires stock to plant. High value."}
+];
+const MANAGER_COST = 15000;
+const AUTO_STOCK_AMOUNT = 100; 
+
+// NEW: STOCKS CONFIG
+const STOCKS_CONFIG = [
+    // Tier 1 Stocks (Reputation Level 5 Required)
+    {id: 'agri', name: 'AgriCorp', startPrice: 100, price: 100, volatility: 0.05, owned: 0, minRepLevel: 5},
+    {id: 'tech', name: 'NovaTech', startPrice: 500, price: 500, volatility: 0.10, owned: 0, minRepLevel: 5},
+    {id: 'gold', name: 'GoldGrain', startPrice: 1000, price: 1000, volatility: 0.15, owned: 0, minRepLevel: 5},
+    // NEW: Tier 2 Stocks (Reputation Level 20 Required)
+    {id: 'megacorp', name: 'MegaCorp', startPrice: 5000, price: 5000, volatility: 0.10, owned: 0, minRepLevel: 20},
+    {id: 'starfuels', name: 'StarFuels', startPrice: 10000, price: 10000, volatility: 0.20, owned: 0, minRepLevel: 20},
+    {id: 'galactic', name: 'GalacticeInteligence', startPrice: 200000, price: 200000, volatility: 0.30, owned: 0, minRepLevel: 20}
+
+];
+const STOCK_REQ_LEVEL = 5; // Reputation Level Requirement for base access
+const HIGH_TIER_STOCK_REQ_LEVEL = 20; // Reputation Level Requirement for high-tier stocks
+// END NEW: STOCKS CONFIG
+
+let farmTypes=[{name:'Small Farm',cost:500,production:1,rarity:'Common',mult:1,spawnChance:1/5},{name:'Family Farm',cost:2500,production:5,rarity:'Uncommon',mult:2,spawnChance:1/10},{name:'Estate Farm',cost:10000,production:20,rarity:'Rare',mult:4,spawnChance:1/25},{name:'Corporate Plantation',cost:50000,production:80,rarity:'Epic',mult:6,spawnChance:1/50},{name:'Global Agro',cost:200000,production:300,rarity:'Legendary',mult:10,spawnChance:1/100}];
+let workerTypes=[{name:'Farmer',bonus:{Common:[1,3],Uncommon:[5,10],Rare:[15,25],Epic:[40,50],Legendary:[80,150]},raritySpawn:{Common:1/5,Uncommon:1/25,Rare:1/50,Epic:1/100,Legendary:1/200},cost:{Common:250,Uncommon:1500,Rare:5000,Epic:12500,Legendary:25000}},{name:'Truck Driver',bonus:null,raritySpawn:{Common:0,Uncommon:1/25,Rare:0,Epic:0,Legendary:0},cost:{Uncommon:1500}},{name:'Investor',bonus:{Common:1.025,Uncommon:1.05,Rare:1.1,Epic:1.15,Legendary:1.25},raritySpawn:{Common:0,Uncommon:0,Rare:1/75,Epic:0,Legendary:0},cost:{Rare:2500}}];
+let ownerNames=['Oakley','Jimmy','Ava','Liam','Sophia','Noah','Emma','Mason','Olivia','Ethan'];
+
+let currentTruckInterval = null;
+
+function format(n){if(n>=1e9)return (n/1e9).toFixed(2)+'b';if(n>=1e6)return (n/1e6).toFixed(2)+'m';if(n>=1e3)return (n/1e3).toFixed(1)+'k';return Math.floor(n);}
+function log(text){let farmLog=document.getElementById('farmLog');farmLog.innerHTML=text+'<br>'+farmLog.innerHTML;farmLog.scrollTop=0;}
+
+// ---------- UI ----------
+function updateUI(){
+document.getElementById('money').textContent=format(data.money);
+document.getElementById('food').textContent=format(data.food);
+document.getElementById('workersCount').textContent=data.selectedProperty?data.selectedProperty.workers.length:0;
+document.getElementById('skillPointsDisplay').textContent=data.skillPoints;
+document.getElementById('reputationCostDisplay').textContent=format(data.reputationCost);
+document.getElementById('farmName').textContent=data.farmName;
+document.getElementById('selectedPropertyName').textContent=data.selectedProperty?data.selectedProperty.name:'None';
+
+// ADDED: Update Reputation Level Display
+const reputationLevelDisplay = document.getElementById('reputationLevelDisplay');
+if (reputationLevelDisplay) {
+    reputationLevelDisplay.textContent = data.prestige;
+}
+// END ADDED
+
+// --- Stocks Tab Requirement Check ---
+const stocksTabBtn = document.querySelector('.tabs button[data-tab="stocksTab"]');
+const stocksLock = document.getElementById('stockMarketLock');
+const stocksContent = document.getElementById('stocksContent');
+
+const hasAccess = data.prestige >= STOCK_REQ_LEVEL;
+stocksTabBtn.disabled = !hasAccess;
+stocksTabBtn.innerHTML = hasAccess ? `Stocks` : `Stocks (Lvl ${STOCK_REQ_LEVEL} Req)`;
+stocksTabBtn.style.color = hasAccess ? '' : '#aaa'; 
+stocksTabBtn.style.backgroundColor = hasAccess ? '' : '#ccc';
+
+if (stocksLock) {
+    stocksLock.style.display = hasAccess ? 'none' : 'block';
+    if (!hasAccess) {
+        document.getElementById('currentRepLevelDisplay').textContent = data.prestige;
+    }
+}
+if (stocksContent) {
+    stocksContent.style.display = hasAccess ? 'block' : 'none';
+}
+// --- END Stocks Tab Requirement Check ---
+
+
+// --- Update Crops Display and Label Dynamically ---
+const cropsStatLabel = document.getElementById('cropsStatLabel');
+const cropsDisplay = document.getElementById('crops');
+let currentCrop = crops[0]; // Default to Wheat
+
+if(data.selectedProperty) {
+    currentCrop = crops.find(c => c.id === data.selectedProperty.crop) || crops[0];
+    cropsStatLabel.textContent = `🌱 ${currentCrop.name}`;
+} else {
+    cropsStatLabel.textContent = `🌱 Crops`;
+}
+cropsDisplay.textContent = format(data.crops);
+
+
+// MAIN TAB: Crop Status Display Update
+const stockStatusElement = document.getElementById('stockStatus');
+if(data.selectedProperty) {
+    if (!currentCrop) {
+        currentCrop = crops[0]; 
+        data.selectedProperty.crop = 'wheat';
+    }
+
+    stockStatusElement.innerHTML = `${currentCrop.name}<br>`;
+    
+    if (currentCrop.stockNeeded > 0) {
+        stockStatusElement.innerHTML += `Stock: <b style="color: ${data.stock[currentCrop.id] < 100 ? 'orange' : 'green'};">${format(data.stock[currentCrop.id])}</b>`;
+    } else {
+        stockStatusElement.innerHTML += `Stock: Infinite`;
+    }
+} else {
+    stockStatusElement.textContent = 'None Selected';
+}
+
+// Management Tab Update
+document.getElementById('managerCostDisplay').textContent = format(MANAGER_COST);
+const managerStatusEl = document.getElementById('managerStatus');
+const hireBtn = document.getElementById('hireManagerBtn');
+const managerSettingsDiv = document.getElementById('managerSettings');
+// Update restock display/input
+document.getElementById('restockTicksDisplay').textContent = data.managerRestockTicks;
+document.getElementById('managerRestockTicksInput').value = data.managerRestockTicks;
+
+if (data.managerHired) {
+    managerStatusEl.innerHTML = 'Status: <b style="color:green;">Hired (Active)</b>';
+    hireBtn.disabled = true;
+    hireBtn.textContent = 'Manager Hired';
+    managerSettingsDiv.style.display = 'block'; // Show settings
+} else {
+    managerStatusEl.innerHTML = 'Status: <b style="color:red;">Unemployed</b>';
+    hireBtn.disabled = data.money < MANAGER_COST;
+    hireBtn.textContent = 'Hire Manager';
+    managerSettingsDiv.style.display = 'none'; // Hide settings if unemployed
+}
+
+// Global Stock Levels in Management tab
+let stockHtml = '';
+crops.filter(c => c.stockNeeded > 0).forEach(c => {
+    stockHtml += `<p>${c.name} Stock: <b style="color: ${data.stock[c.id] < 100 ? 'orange' : 'green'};">${format(data.stock[c.id])}</b> (Cost/10: $${(c.stockCost*10).toFixed(2)})</p>`;
+});
+document.getElementById('globalStockLevels').innerHTML = stockHtml;
+
+
+// Logic check: Auto Drive requires a Truck Driver
+let hasDriver = data.selectedProperty && data.selectedProperty.workers.some(w => w.type === 'Truck Driver');
+document.getElementById('autoDriveContainer').style.display = hasDriver ? 'flex' : 'none';
+if (!hasDriver) {
+    data.autoDrive = false;
+    document.getElementById('autoDrive').checked = false;
+}
+
+updateHireableWorkersUI();
+updateMapUI();
+updatePropertiesUI();
+updatePropertyWorkersUI();
+updateTruckBar();
+updateCropsPerSecUI();
+renderStockMarketList(); 
+if (document.getElementById('stocksTab').classList.contains('active')) {
+    renderStocksTab(); // Call the stock market render if tab is active
+}
+}
+
+// Dark Mode Toggle
+document.getElementById('darkMode').addEventListener('change', function() {
+    data.darkMode = this.checked;
+    if (data.darkMode) {
+        document.body.classList.add('dark-mode');
+    } else {
+        document.body.classList.remove('dark-mode');
+    }
+});
+
+// Tabs
+document.querySelectorAll('.tabs button').forEach(btn=>{
+btn.addEventListener('click',()=>{
+    // ADDED: Check for data-req attribute and disable tab switch if not met
+    const requiredRep = parseInt(btn.dataset.req, 10);
+    if (requiredRep && data.prestige < requiredRep) {
+        log(`Reputation Level ${requiredRep} required to access this tab.`);
+        return; // Stop execution if requirement is not met
+    }
+    // END ADDED
+document.querySelectorAll('.tabPane').forEach(c=>c.classList.remove('active'));
+document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+document.getElementById(btn.dataset.tab).classList.add('active'); btn.classList.add('active');
+// NEW: Check if stocks tab is being opened
+if (btn.dataset.tab === 'stocksTab') {
+    renderStocksTab();
+}
+});});
+
+// Gathering
+document.getElementById('toggleGather').onclick=function(){
+    if (!data.selectedProperty) { log('Select a property first.'); return; }
+    
+    data.gathering=!data.gathering;
+    this.textContent=data.gathering?'Stop Gathering':'Start Gathering';
+    log(data.gathering?'Auto gathering started.':'Auto gathering stopped.');
+    
+    // Safety check: if starting gathering on a stock crop with no stock, stop immediately.
+    if (data.gathering && data.selectedProperty) { 
+        let currentCrop = crops.find(c => c.id === data.selectedProperty.crop);
+        if (currentCrop && currentCrop.stockNeeded > 0 && data.stock[currentCrop.id] <= 0) {
+            data.gathering = false;
+            this.textContent = 'Start Gathering';
+            log(`🚨 Cannot start gathering ${currentCrop.name}. Stock is empty. Buy stock first.`);
+        }
+    }
+};
+
+// Manager Restock Ticks Input Listener
+document.getElementById('managerRestockTicksInput').addEventListener('input', function() {
+    data.managerRestockTicks = parseInt(this.value, 10);
+    document.getElementById('restockTicksDisplay').textContent = this.value;
+});
+document.getElementById('managerRestockTicksInput').addEventListener('change', updateUI); 
+
+// ---------- NEW: STOCKS MARKET LOGIC (MODIFIED) ----------
+
+function updateStockPrices() {
+    data.stocks.forEach(stock => {
+        // Randomly adjust price based on volatility (up to +/- volatility)
+        const changePercent = (Math.random() * stock.volatility * 2) - stock.volatility;
+        stock.price *= (1 + changePercent);
+        // Ensure price doesn't drop too low (min 1% of start price)
+        stock.price = Math.max(stock.price, stock.startPrice * 0.01);
+        // Round to 2 decimal places
+        stock.price = parseFloat(stock.price.toFixed(2));
+    });
+    // Only update the Stocks tab if it's currently active and unlocked
+    if (document.getElementById('stocksTab') && document.getElementById('stocksTab').classList.contains('active') && data.prestige >= STOCK_REQ_LEVEL) {
+        renderStocksTab();
+    }
+}
+
+function buyStock(id, amount) {
+    let stock = data.stocks.find(s => s.id === id);
+    if (!stock) return;
+    const totalCost = stock.price * amount;
+    if (data.money >= totalCost) {
+        data.money -= totalCost;
+        stock.owned += amount;
+        log(`Bought ${amount} shares of ${stock.name} for $${totalCost.toFixed(2)}.`);
+        updateUI();
+        renderStocksTab();
+    } else {
+        log(`Need $${totalCost.toFixed(2)} to buy ${amount} shares of ${stock.name}.`);
+    }
+}
+
+function sellStock(id, amount) {
+    let stock = data.stocks.find(s => s.id === id);
+    if (!stock || stock.owned === 0) { log(`No ${stock.name} shares to sell.`); return; }
+    
+    const sharesToSell = (amount === 'all') ? stock.owned : Math.min(stock.owned, amount);
+
+    if (sharesToSell <= 0) { log(`Cannot sell ${amount} shares of ${stock.name}.`); return; }
+
+    const totalRevenue = stock.price * sharesToSell;
+    data.money += totalRevenue;
+    stock.owned -= sharesToSell;
+    
+    log(`Sold ${sharesToSell} shares of ${stock.name} for $${totalRevenue.toFixed(2)}.`);
+    updateUI();
+    renderStocksTab();
+}
+
+function sellAllStocks() {
+    let totalRevenue = 0;
+    data.stocks.forEach(stock => {
+        if (stock.owned > 0) {
+            totalRevenue += stock.owned * stock.price;
+            stock.owned = 0;
+        }
+    });
+    if (totalRevenue > 0) {
+        data.money += totalRevenue;
+        log(`Sold ALL stock assets for a total of $${totalRevenue.toFixed(2)}.`);
+    } else {
+        log('You currently own no stocks to sell.');
+    }
+    updateUI();
+    renderStocksTab();
+}
+
+
+function renderStocksTab() {
+    if (data.prestige < STOCK_REQ_LEVEL) return; // Prevent rendering if locked
+
+    let container = document.getElementById('stocksList');
+    if (!container) return; 
+    
+    let totalValue = 0;
+    container.innerHTML = '';
+    
+    data.stocks.forEach(stock => {
+        const value = stock.owned * stock.price;
+        totalValue += value;
+        const priceChange = stock.price - stock.startPrice;
+        const changeColor = priceChange >= 0 ? 'green' : 'red';
+        const changeSign = priceChange >= 0 ? '+' : '';
+        const changeText = `${changeSign}${priceChange.toFixed(2)}`;
+        
+        let row = document.createElement('div');
+        row.className = 'stock-row';
+        
+        // --- 1. Name / Volatility ---
+        let nameSection = document.createElement('div');
+        nameSection.className = 'stock-info-name';
+        nameSection.innerHTML = `${stock.name}<br><span style="font-size:10px; font-weight:normal;">(${(stock.volatility * 100).toFixed(0)}% Volatility)</span>`;
+        row.appendChild(nameSection);
+
+        // --- 2. Price ---
+        let priceSection = document.createElement('div');
+        priceSection.className = 'stock-price';
+        priceSection.innerHTML = `<b>$${stock.price.toFixed(2)}</b><br><span style="font-size:11px; color:${changeColor};">${changeText}</span>`;
+        row.appendChild(priceSection);
+
+        // --- 3. Owned Shares ---
+        let ownedSection = document.createElement('div');
+        ownedSection.className = 'stock-owned';
+        ownedSection.innerHTML = `<b>${format(stock.owned)}</b><br><span style="font-size:11px;">$${format(value)}</span>`;
+        row.appendChild(ownedSection);
+
+        // --- 4. Actions ---
+        let actionsSection = document.createElement('div');
+        actionsSection.className = 'stock-actions';
+        
+        // Buy Buttons
+        actionsSection.innerHTML += `
+            <button class="buy stock-buy-btn" onclick="buyStock('${stock.id}', 1)" ${data.money < stock.price ? 'disabled' : ''}>Buy 1</button>
+            <button class="buy stock-buy-btn" onclick="buyStock('${stock.id}', 10)" ${data.money < stock.price * 10 ? 'disabled' : ''}>Buy 10</button>
+            <button class="buy stock-buy-btn" onclick="buyStock('${stock.id}', 100)" ${data.money < stock.price * 100 ? 'disabled' : ''}>Buy 100</button>
+            <button class="action stock-sell-btn" onclick="sellStock('${stock.id}', 1)" ${stock.owned < 1 ? 'disabled' : ''}>Sell 1</button>
+            <button class="action stock-sell-btn" onclick="sellStock('${stock.id}', 10)" ${stock.owned < 10 ? 'disabled' : ''}>Sell 10</button>
+            <button class="action stock-sell-btn" onclick="sellStock('${stock.id}', 100)" ${stock.owned < 100 ? 'disabled' : ''}>Sell 100</button>
+            <button class="deleteBtn stock-sell-all" onclick="sellStock('${stock.id}', 'all')" ${stock.owned === 0 ? 'disabled' : ''}>Sell All</button>
+        `;
+        
+        row.appendChild(actionsSection);
+        container.appendChild(row);
+    });
+    
+    // Update Total Portfolio Value
+    document.getElementById('totalStockValue').textContent = `$${format(totalValue)}`;
+}
+
+// ---------- END NEW: STOCKS MARKET LOGIC (MODIFIED) ----------
+
+// ---------- Crops Store Functions (Seed Shop) ---------- 
+function renderStockMarketList() { 
+    let container = document.getElementById('cropStockMarketList'); 
+    container.innerHTML = ''; 
+    // Only render high-value, stock-needed crops here 
+    crops.filter(c => c.stockNeeded > 0).forEach(c => { 
+        let card = document.createElement('div'); 
+        card.className = 'crop-box'; 
+        // Stock Buy Button Section 
+        const stockCost = c.stockCost * 10; // Dynamic content 
+        let stockDisplay = `<p>Stock Available: <b style="color: ${data.stock[c.id] < 100 ? 'orange' : 'green'};">${format(data.stock[c.id])}</b></p>`; 
+        // Assemble the card 
+        card.innerHTML = ` 
+        <h3>${c.name} Stock</h3> 
+        <div class="info"> 
+        ${stockDisplay} 
+        <p>Global Setup Cost: $${format(c.plantCost)}</p> 
+        </div> 
+        <div class="buttons"> 
+        <button class="buy" onclick="buyCropStock('${c.id}')" ${data.money < stockCost ? 'disabled' : ''}>Buy 10 Stock ($${(stockCost).toFixed(2)})</button> 
+        </div> 
+        `; 
+        container.appendChild(card); 
+    }); 
+} 
+
+function buyCropStock(id, buyAmount = 10) { 
+    let crop = crops.find(c => c.id === id); 
+    if (!crop || crop.stockNeeded === 0) return false; 
+    const totalCost = buyAmount * crop.stockCost; 
+    if (data.money >= totalCost) { 
+        data.money -= totalCost; 
+        data.stock[id] += buyAmount; 
+        log(`Purchased ${buyAmount} units of ${crop.name} stock for $${totalCost.toFixed(2)}.`); 
+        updateUI(); 
+        return true; 
+    } else { 
+        log(`Need $${totalCost.toFixed(2)} to buy ${buyAmount} units of ${crop.name} stock.`); 
+        return false; 
+    } 
+} 
+
+// ---------- Crop Selection Modal Functions (Replaces old Crops Store logic) ---------- 
+function openCropSelectionModal(propertyId) { 
+    const property = data.farms.find(f => f.id === propertyId); 
+    if (!property) return; 
+    data.modalTargetPropertyId = propertyId; 
+    document.getElementById('modalPropertyName').textContent = property.name; 
+    renderCropSelectionPanel(property); 
+    document.getElementById('cropSelectionModal').style.display = 'block'; 
+} 
+
+function renderCropSelectionPanel(property) { 
+    let container = document.getElementById('cropSelectionPanel'); 
+    container.innerHTML = ''; 
+    crops.forEach(c => { 
+        let card = document.createElement('div'); 
+        card.className = 'crop-box'; 
+        const isCurrentCrop = property.crop === c.id; 
+        let buttonText; 
+        if (isCurrentCrop) { 
+            buttonText = `CURRENTLY PLANTED`; 
+        } else if (c.id === 'wheat') { 
+            buttonText = 'Switch to Wheat (Free)'; 
+        } else { 
+            buttonText = `Switch Crops ($${format(c.plantCost)})`; 
+        } 
+        let buttonDisabled = isCurrentCrop || (c.plantCost > 0 && data.money < c.plantCost); 
+        // Dynamic content 
+        let stockDisplay = c.stockNeeded > 0 ? `<p>Global Stock: <b style="color: ${data.stock[c.id] < 100 ? 'orange' : 'green'};">${format(data.stock[c.id])}</b></p>` : `<p>Stock Needed: None</p>`; 
+        let plantingCost = c.plantCost > 0 ? `<p>One-time Setup: $${format(c.plantCost)}</p>` : ''; 
+        // Switch Crop Button Section 
+        const switchBtnColor = isCurrentCrop ? '#777' : '#a16a42'; 
+        const switchButtonHTML = `<button class="action" style="background: ${switchBtnColor};" onclick="setCropForProperty('${property.id}', '${c.id}')" ${buttonDisabled ? 'disabled' : ''}>${buttonText}</button>`; 
+        // Assemble the card 
+        card.innerHTML = ` 
+        <h3>${c.name} (Value: $${c.val})</h3> 
+        <div class="info"> 
+        ${c.description} 
+        ${plantingCost} 
+        ${stockDisplay} 
+        </div> 
+        <div class="buttons"> 
+        ${switchButtonHTML} 
+        </div> 
+        `; 
+        container.appendChild(card); 
+    }); 
+} 
+
+// Function triggered by the 'Switch Crops' button in the Modal 
+function setCropForProperty(propertyId, cropId) { 
+    // FIX: Ensure we find the property correctly by ID
+    let property = data.farms.find(f => f.id === propertyId);
+    if (!property) { 
+        log('Error: Could not find property by ID.');
+        document.getElementById('cropSelectionModal').style.display = 'none';
+        return; 
+    }
+    let newCrop = crops.find(c => c.id === cropId);
+    if (property.crop === cropId) { 
+        log(`${newCrop.name} is already planted on ${property.name}.`);
+        document.getElementById('cropSelectionModal').style.display = 'none';
+        return; 
+    }
+    
+    if (newCrop.plantCost > data.money) {
+        log(`You need $${format(newCrop.plantCost)} to switch to ${newCrop.name}.`);
+        return;
+    }
+    
+    if (newCrop.plantCost > 0) {
+        data.money -= newCrop.plantCost;
+        log(`Spent $${format(newCrop.plantCost)} to set up ${newCrop.name} on ${property.name}.`);
+    }
+
+    // Set the new crop
+    property.crop = cropId;
+    
+    // If the currently selected property is the one being modified, update the main UI
+    if (data.selectedProperty && data.selectedProperty.id === propertyId) {
+        updateUI(); 
+    }
+    
+    log(`${newCrop.name} is now planted on ${property.name}.`);
+    document.getElementById('cropSelectionModal').style.display = 'none';
+}
+
+
+// ---------- CORE GAME LOGIC ----------
+
+// Helper function to get crop details by ID
+function getCropDetails(id) {
+    return crops.find(c => c.id === id);
+}
+
+// Helper function to calculate the production rate for the selected property
+function getSelectedPropertyProductionRate() {
+    if (!data.selectedProperty) return 0;
+    let prop = data.selectedProperty;
+    // Calculate base production with global farm multiplier upgrade
+    let production = prop.production * prop.mult * (1 + (data.upgrades.farmMultiplier || 0) * 0.15);
+    
+    // Add farmer worker production bonus
+    if (prop.workers) {
+        prop.workers.filter(w => w.type === 'Farmer').forEach(w => {
+            production += w.bonus; 
+        });
+    }
+    
+    return production;
+}
+
+
+// Global Worker Logic
+let workerSpawnTimer = 30; // 30 seconds initial timer
+
+function updateWorkerTimer() {
+    workerSpawnTimer--;
+    if (workerSpawnTimer <= 0) {
+        spawnWorker();
+        workerSpawnTimer = 30;
+    }
+    document.getElementById('workerTimer').textContent = workerSpawnTimer;
+}
+
+// Manager Logic (Implements user request)
+function autoStockTick() {
+    if (!data.selectedProperty || !data.managerHired) return;
+    
+    let prop = data.selectedProperty;
+    let crop = getCropDetails(prop.crop);
+    
+    if (!crop || crop.stockNeeded === 0) return; 
+    
+    const cropId = crop.id;
+    const productionRate = getSelectedPropertyProductionRate();
+    
+    // Safety Buffer = (Production Rate per tick * Stock per crop unit) * desired ticks
+    const requiredBuffer = (productionRate * crop.stockNeeded) * data.managerRestockTicks; 
+    
+    // Restock if current stock is less than the required buffer.
+    if (data.stock[cropId] < requiredBuffer) { 
+        log(`Manager: Attempting to restock ${crop.name}. Stock is below required buffer (${format(requiredBuffer)}).`);
+        
+        // Calculate amount to buy to reach the buffer + a little extra (AUTO_STOCK_AMOUNT)
+        let amountNeeded = requiredBuffer - data.stock[cropId] + AUTO_STOCK_AMOUNT;
+        // Round up to the nearest AUTO_STOCK_AMOUNT unit (100)
+        let buyAmount = Math.ceil(amountNeeded / AUTO_STOCK_AMOUNT) * AUTO_STOCK_AMOUNT;
+        
+        // Attempt to buy
+        buyCropStock(cropId, buyAmount);
+    }
+}
+
+// Main Game Loop
+let gameInterval = setInterval(tick, 1000);
+
+function tick(){
+    // Auto-Gathering/Production
+    if(data.gathering && data.selectedProperty){
+        let prop = data.selectedProperty;
+        let crop = getCropDetails(prop.crop);
+        
+        const productionRate = getSelectedPropertyProductionRate(); 
+        
+        // 1. Check for stock if needed
+        if (crop.stockNeeded > 0) {
+            // Stock consumed per tick = Production Rate * Stock needed per crop unit
+            let stockConsumedPerTick = productionRate * crop.stockNeeded; 
+            
+            if (data.stock[crop.id] >= stockConsumedPerTick) {
+                // Sufficient stock: proceed with gathering
+                data.stock[crop.id] -= stockConsumedPerTick;
+                data.crops += productionRate; 
+            } else {
+                // Stock depleted: Stop gathering. DO NOT switch to Wheat.
+                data.gathering = false;
+                document.getElementById('toggleGather').textContent = 'Start Gathering';
+                log(`🚨 ${crop.name} stock depleted! Gathering stopped on ${prop.name}.`);
+            }
+        } else {
+            // Wheat (or free crop), no stock needed
+            data.crops += productionRate; 
+        }
+        
+        // Auto Drive Check
+        if(data.autoDrive && data.crops >= getTruckCapacity() && !prop.truckBusy) {
+            sendTruck(prop);
+        }
+    }
+    
+    // Farm Manager Logic
+    if (data.managerHired) {
+        autoStockTick();
+    }
+    
+    // Global/Map Logic
+    updateWorkerTimer();
+    updateStockPrices(); // NEW: Update stock prices every tick
+    // checkNewProperties(); // Placeholder
+    // updateTrucks(); // Placeholder
+
+    // Investor Logic (Apply multiplier to money)
+    // REMOVED: This logic was incorrectly applying compound interest on cash. 
+    // The Investor's production bonus is now applied globally via getCropsPerSec/updateCropsPerSecUI.
+    // data.farms.forEach(farm => {
+    //     farm.workers.filter(w => w.type === 'Investor').forEach(investor => {
+    //         // Apply a small interest rate on cash
+    //         data.money *= 1 + ((investor.bonus - 1) * 0.1); 
+    //     });
+    // });
+
+    updateUI();
+}
+
+function updateTrucks() {
+    // Check if the current selected property has a truck in transit
+    if (data.selectedProperty && data.selectedProperty.truckBusy) {
+        const remainingTime = (data.selectedProperty.truckEndTime - Date.now()) / 1000;
+        if (remainingTime <= 0) {
+            completeTruckDelivery(data.selectedProperty);
+        }
+    }
+}
+
+
+// Event Handlers for Management Tab
+document.getElementById('hireManagerBtn').onclick = function() {
+    if (data.money >= MANAGER_COST) {
+        data.money -= MANAGER_COST;
+        data.managerHired = true;
+        log('Farm Manager hired! Auto Stocking is now active for the selected crop.');
+        updateUI();
+    } else {
+        log('Not enough money to hire a Farm Manager.');
+    }
+};
+
+document.getElementById('boostReputationBtn').onclick = function() {
+    if(data.money>=data.reputationCost){ 
+        data.money-=data.reputationCost; 
+        data.skillPoints+=1; 
+        data.prestige+=1; // ADDED: Increment Reputation Level
+        data.reputationCost=Math.floor(data.reputationCost*1.15); 
+        log('Reputation boosted! Reached Level ' + data.prestige); // MODIFIED: Added log message
+        updateUI(); 
+    } else log('Not enough coins.');
+};
+
+// ---------- Utility Functions (Copied/Modified from previous versions) ----------
+
+function getTruckCapacity() {
+    return Math.floor(100 * (1 + 0.5 * (data.upgrades.truckSize || 0)));
+}
+
+function getTruckSpeed() {
+    return 5000 / (1 + 0.1 * (data.upgrades.truckSpeed || 0));
+}
+
+function completeTruckDelivery(property) {
+    if (!property.truckBusy) return;
+    
+    let currentCrop = crops.find(c => c.id === property.crop);
+    let saleValue = currentCrop ? currentCrop.val : 1; 
+    
+    data.money += property.truckAmount * saleValue; 
+    log('Truck returned to ' + property.name + '! Sold ' + format(property.truckAmount) + ` crops (Value: $${saleValue}).`);
+    property.truckBusy = false;
+    property.truckAmount = 0;
+    property.truckEndTime = null;
+    if (currentTruckInterval) { clearInterval(currentTruckInterval); currentTruckInterval = null; }
+    if(document.getElementById('truckProgress')) document.getElementById('truckProgress').style.width = '0%';
+    
+    if (data.autoDrive && data.selectedProperty && data.selectedProperty.id === property.id) {
+        setTimeout(() => sendTruck(property), 100); 
+    }
+    updateUI();
+}
+
+function startTruckProgress(property, duration) {
+    if (currentTruckInterval) { clearInterval(currentTruckInterval); }
+    const progress = document.getElementById('truckProgress');
+    const timeRemaining = (property.truckEndTime - Date.now()) / 1000;
+    const start = Date.now() - (duration - timeRemaining); 
+    let interval = setInterval(() => {
+        if (!data.selectedProperty || data.selectedProperty.id !== property.id || !property.truckBusy) { 
+             clearInterval(interval);
+             currentTruckInterval = null;
+             return;
+        }
+        let elapsed = Date.now() - start;
+        let remaining = property.truckEndTime - Date.now();
+        if (data.selectedProperty.id === property.id) { 
+            progress.style.width = Math.min(100, (elapsed / duration) * 100) + '%';
+            updateTruckBar();
+        }
+        if (remaining <= 0) {
+            clearInterval(interval);
+            currentTruckInterval = null;
+            completeTruckDelivery(property);
+            updateUI(); 
+        }
+    }, 50);
+    currentTruckInterval = interval;
+}
+
+function updateTruckBar() {
+    let bar = document.getElementById('truckCapacity');
+    let heldDisplay = document.getElementById('truckHeldDisplay');
+    let progress = document.getElementById('truckProgress');
+    if (!data.selectedProperty) {
+        bar.style.width = '0%'; progress.style.width = '0%'; 
+        if (heldDisplay) heldDisplay.textContent = '0/' + format(getTruckCapacity());
+        return;
+    }
+    let property = data.selectedProperty;
+    initializeFarm(property);
+    let held = property.truckBusy ? property.truckAmount : Math.min(data.crops, getTruckCapacity());
+    let capacity = getTruckCapacity();
+    let fill = (held / capacity) * 100;
+    bar.style.width = fill + '%';
+    if (heldDisplay) heldDisplay.textContent = format(held) + '/' + format(capacity);
+    if (property.truckBusy && property.truckEndTime) {
+        let duration = getTruckSpeed();
+        let elapsed = duration - (property.truckEndTime - Date.now());
+        let percent = Math.min(100, (elapsed / duration) * 100);
+        progress.style.width = percent + '%';
+    } else { progress.style.width = '0%'; }
+}
+
+function sendTruck(property=data.selectedProperty) {
+    if (!property) { log('Select a property first.'); return; }
+    
+    if (property.truckBusy && property.truckEndTime && Date.now() >= property.truckEndTime) {
+        completeTruckDelivery(property); updateUI(); return;
+    }
+    if (property.truckBusy) { log('Truck is busy.'); return; }
+    if (data.crops <= 0) { log('No crops to send.'); return; }
+    let sendAmount = Math.min(data.crops, getTruckCapacity());
+    data.crops -= sendAmount;
+    property.truckBusy = true;
+    property.truckAmount = sendAmount;
+    const duration = getTruckSpeed();
+    property.truckEndTime = Date.now() + duration;
+    
+    // Only update progress bar if the property is currently selected
+    if(data.selectedProperty && data.selectedProperty.id === property.id) {
+        updateTruckBar();
+        startTruckProgress(property, duration);
+    }
+    log('Truck departed with ' + format(sendAmount) + ' crops.');
+    updateUI();
+}
+
+document.getElementById('sendTruck').onclick = () => sendTruck(data.selectedProperty);
+document.getElementById('autoDrive').addEventListener('change', function() {
+    data.autoDrive = this.checked;
+    if (data.autoDrive && data.selectedProperty && !data.selectedProperty.truckBusy) { sendTruck(data.selectedProperty); }
+});
+
+function updateHireableWorkersUI(){
+let container=document.getElementById('hireableWorkersList'); container.innerHTML='';
+data.hireableWorkers.forEach((w,i)=>{
+    let btn=document.createElement('button'); 
+    btn.className='worker'; 
+    
+    // 1. Create the content (text)
+    let workerContentHTML = w.rarity+' '+w.type+'<br>';
+    if(w.type==='Farmer'){workerContentHTML+='Bonus: '+format(w.bonus)+' crops/sec - Cost: '+format(w.cost)+' coins';} 
+    else if(w.type==='Investor'){workerContentHTML+='Multiplier: '+w.bonus+'x - Cost: '+format(w.cost)+' coins';} 
+    else if(w.type==='Truck Driver'){workerContentHTML+='Unlocks Auto Drive - Cost: '+format(w.cost)+' coins';}
+    btn.innerHTML = workerContentHTML;
+
+    // 2. Create a button group container
+    let buttonGroup = document.createElement('div');
+    buttonGroup.style.cssText = 'display:flex; gap: 4px; margin-top: 5px; width: 100%;';
+
+    // 3. Create the Deny Button
+    let denyBtn = document.createElement('button'); 
+    denyBtn.textContent = 'Deny'; 
+    denyBtn.className = 'deleteBtn'; 
+    denyBtn.style.flex = '1';
+    denyBtn.style.marginTop = '0';
+    denyBtn.onclick=(e)=>{
+        e.stopPropagation(); // Prevent the hire logic from firing
+        data.hireableWorkers.splice(i,1); 
+        log('Denied '+w.rarity+' '+w.type); 
+        updateUI();
+    };
+
+    // 4. Create the Hire Button
+    let hireBtn = document.createElement('button');
+    hireBtn.textContent = 'Hire';
+    hireBtn.className = 'buy';
+    hireBtn.style.flex = '1';
+    hireBtn.style.marginTop = '0';
+    hireBtn.onclick=(e)=>{
+        e.stopPropagation(); // Prevent the hire logic from firing again
+        if(!data.selectedProperty){log('Select a property first.'); return;}
+        // MODIFICATION: Change worker capacity check from dynamic to fixed 5
+        if(data.selectedProperty.workers.length>=5){log('This property has reached max workers.'); return;}
+        if(data.money>=w.cost){
+            data.money-=w.cost; 
+            data.selectedProperty.workers.push({...w}); 
+            data.hireableWorkers.splice(i,1); 
+            log('Hired '+w.rarity+' '+w.type+' to '+data.selectedProperty.name); 
+            updateUI();
+        }else{log('Not enough coins.');}
+    };
+
+    // 5. Assemble the card
+    buttonGroup.appendChild(denyBtn);
+    buttonGroup.appendChild(hireBtn);
+    btn.appendChild(buttonGroup);
+
+    // Replace the card-wide hiring behavior with a log message, as the buttons handle the action.
+    btn.onclick = () => { log('Click Hire or Deny on the buttons below.'); };
+
+    container.appendChild(btn);
+});
+}
+
+function updatePropertyWorkersUI(){
+let container=document.getElementById('propertyWorkers'); container.innerHTML=''; if(!data.selectedProperty) return;
+data.selectedProperty.workers.forEach((w,i)=>{
+let div=document.createElement('div'); div.className='item'; 
+div.innerHTML=(i+1)+'. '+w.rarity+' '+w.type+' - '+(w.type==='Farmer'?'Bonus: '+format(w.bonus):w.type==='Truck Driver'?'Drives Truck':'Multiplier: '+w.bonus+'x');
+let fireBtn=document.createElement('button'); fireBtn.textContent='Fire'; fireBtn.className='deleteBtn'; fireBtn.onclick=()=>{data.selectedProperty.workers.splice(i,1); updateUI(); log('Fired '+w.rarity+' '+w.type);};
+div.appendChild(fireBtn);
+container.appendChild(div);
+});
+}
+
+function updateMapUI(){
+let map=document.getElementById('map'); map.innerHTML='';
+data.currentProperties.forEach((prop,i)=>{
+let btn=document.createElement('button'); btn.className='property';
+btn.style.background='#d9b38c';
+btn.innerHTML=prop.name+'<br>Prod/min: '+format(prop.production*prop.mult*60)+'<br>Cost: '+format(prop.cost)+'<br>Rarity: '+prop.rarity;
+btn.onclick=()=>{if(data.farms.length>=(5+data.upgrades.propertyCap)){log('Max properties owned.'); return;}if(data.money>=prop.cost){
+    data.money-=prop.cost; 
+    // Ensure new farm gets a unique ID on purchase
+    let newFarm = {...prop, workers:[], truckStorage:getTruckCapacity(), truckBusy:false, crop: 'wheat', id: Math.random().toString(36).substring(2, 9)};
+    data.farms.push(newFarm); 
+    data.currentProperties.splice(i,1); 
+    data.selectedProperty = newFarm; 
+    log('Purchased '+prop.name); 
+    updateUI();
+}else{log('Not enough coins.');}};
+map.appendChild(btn);
+});
+}
+
+function updatePropertiesUI(){
+let container=document.getElementById('propertiesList'); container.innerHTML='';
+data.farms.forEach((f,i)=>{
+    initializeFarm(f); // Ensure ID and crop field exist
+    
+let div=document.createElement('div'); 
+div.className='property' + (data.selectedProperty && data.selectedProperty.id === f.id ? ' selected' : '');
+// MODIFICATION: Change worker capacity display from dynamic to fixed 5
+div.innerHTML=`<b>${f.name}</b><br>Crop: ${crops.find(c => c.id === f.crop).name}<br>Workers: ${f.workers.length}/5`;
+
+// Create a group for buttons to manage wrapping
+let buttonGroup = document.createElement('div');
+buttonGroup.className = 'button-group';
+
+// New Select Crop Button
+let cropSelectBtn = document.createElement('button');
+cropSelectBtn.textContent = 'Change Crop';
+cropSelectBtn.className = 'action';
+cropSelectBtn.onclick = () => openCropSelectionModal(f.id);
+
+let selectBtn=document.createElement('button'); selectBtn.textContent='Select'; selectBtn.style.background='#a16a42'; selectBtn.style.color='#fff'; 
+selectBtn.onclick=()=>{
+    if (currentTruckInterval && data.selectedProperty && data.selectedProperty.id !== f.id) { clearInterval(currentTruckInterval); currentTruckInterval = null; }
+    
+    data.selectedProperty=f; updateUI(); 
+    
+    if (f.truckBusy && f.truckEndTime) {
+        const duration = getTruckSpeed();
+        if (Date.now() < f.truckEndTime) { startTruckProgress(f, duration); } 
+        else { completeTruckDelivery(f); updateUI(); }
+    }
+};
+let deleteBtn=document.createElement('button'); deleteBtn.textContent='Delete'; deleteBtn.className='deleteBtn'; deleteBtn.onclick=()=>{if(confirm('Delete this property?')){if(data.selectedProperty && data.selectedProperty.id === f.id) data.selectedProperty=null; data.farms.splice(i,1); updateUI();}};
+let renameBtn=document.createElement('button'); renameBtn.textContent='Rename'; renameBtn.onclick=()=>{let name=prompt('Enter new farm name:', f.name); if(name && name.trim()!==''){f.name=name; updateUI();}};
+
+buttonGroup.appendChild(selectBtn); 
+buttonGroup.appendChild(cropSelectBtn);
+buttonGroup.appendChild(renameBtn); 
+buttonGroup.appendChild(deleteBtn); 
+div.appendChild(buttonGroup);
+container.appendChild(div);
+});
+}
+
+// ---------- Skill Tree & Prestige ----------
+const skillTreePanel=document.createElement('div');
+skillTreePanel.id='skillTree';
+skillTreePanel.style.cssText='position:fixed;top:50px;left:50%;transform:translateX(-50%);width:500px;background:#fff8ec;border:2px solid #a67c52;padding:12px;display:none;flex-direction:column;gap:8px;z-index:1001;box-shadow:0 0 15px rgba(0,0,0,0.4);'; /* Reduced panel size/padding */
+skillTreePanel.innerHTML=`<h2>Skill Tree</h2><div id="skillPointsDisplayPanel" style="font-size:12px;"></div><div id="skillsContainer" style="display:flex;flex-wrap:wrap;gap:8px;"></div><button onclick="document.getElementById('skillTree').style.display='none'" class="action">Close</button>`;
+document.body.appendChild(skillTreePanel);
+
+function updateSkillTreeUI(){
+    document.getElementById('skillPointsDisplayPanel').textContent='Skill Points: '+(data.skillPoints||0);
+    const container=document.getElementById('skillsContainer'); container.innerHTML='';
+    
+    // Skill Definition: [key, effect_per_level, max_level (optional), display_name]
+    const upgradesList = [
+        ['truckSize', 0.5, 0, 'Truck Size'],
+        ['farmMultiplier', 0.15, 0, 'Farm Multiplier'],
+        ['truckSpeed', 0.1, 0, 'Truck Speed'],
+        ['workerCap', 5, 0, 'Worker Capacity'],
+        ['propertyCap', 1, 0, 'Property Capacity'],
+        ['fortuneRarity', 0.05, 5, 'Fortune'] // NEW: Fortune skill (5% per level, max 5)
+    ];
+    
+    upgradesList.forEach(u=>{
+        const key = u[0];
+        const effectPerLevel = u[1];
+        const maxLevel = u[2]; 
+        const displayName = u[3];
+
+        let level=(data.upgrades||{})[key]||0;
+        let cost=level+1;
+        let isDisabled = false;
+
+        let displayEffect;
+        let baseEffectPercent = (effectPerLevel * 100).toFixed(0);
+
+        if (key === 'fortuneRarity') {
+            displayEffect = `+${(level * baseEffectPercent).toFixed(0)}% Rarity`;
+            if (maxLevel && level >= maxLevel) {
+                displayEffect = `MAX (+${(maxLevel * baseEffectPercent).toFixed(0)}% Rarity)`;
+                cost = 'MAX';
+                isDisabled = true;
+            }
+        } else if (key === 'farmMultiplier') {
+             displayEffect = `+${(level * baseEffectPercent).toFixed(0)}% Prod`;
+        } else if (key === 'workerCap') {
+             displayEffect = `+${(level * effectPerLevel)} Workers`;
+        } else if (key === 'propertyCap') {
+             displayEffect = `+${(level * effectPerLevel)} Properties`;
+        } else {
+            displayEffect = `Level: ${level}`;
+        }
+
+        let div=document.createElement('div'); div.style.cssText='flex:1 1 100px;background:#d9b38c;padding:6px;text-align:center;border:2px solid #a16a42;cursor:pointer;color:#000; font-size:10px;'; /* Reduced card size/font */
+        
+        div.innerHTML=`<b>${displayName}</b><br>${displayEffect}<br>Cost: ${cost} SP`;
+
+        if (isDisabled) {
+            div.style.background = '#aaa';
+            div.style.cursor = 'not-allowed';
+        } else {
+            div.onclick=()=>{ 
+                if(data.skillPoints>=cost){ 
+                    data.skillPoints-=cost; 
+                    data.upgrades[key]=level+1; 
+                    updateSkillTreeUI(); 
+                    updateUI(); 
+                    log('Upgraded '+displayName);
+                } else log('Not enough Skill Points.');
+            };
+        }
+        container.appendChild(div);
+    });
+}
+
+let skillBtn=document.createElement('button'); skillBtn.textContent='📊 Skill Tree'; skillBtn.className='buy'; skillBtn.style.width='100%'; skillBtn.style.marginTop='8px'; /* Reduced margin */
+skillBtn.onclick=()=>{ skillTreePanel.style.display='flex'; updateSkillTreeUI(); };
+document.querySelector('#main').appendChild(skillBtn);
+
+
+// ---------- Crops/sec ----------
+function getCropsPerSec(){
+if(!data.selectedProperty) return 0;
+// Base rate of the selected property
+let production = getSelectedPropertyProductionRate();
+// Apply investor multiplier across all farms if available (Investors are a global luxury good)
+let multiplier = 1;
+data.farms.forEach(farm => {
+    farm.workers.filter(w => w.type === 'Investor').forEach(investor => {
+        multiplier *= investor.bonus;
+    });
+});
+return production * multiplier;
+}
+
+function updateCropsPerSecUI(){
+let existing=document.getElementById('cropsPerSec'); if(existing) existing.remove();
+let cps=document.createElement('div'); cps.id='cropsPerSec'; cps.className='stat'; cps.innerHTML='🌱 Crops/sec<br><b>'+format(getCropsPerSec())+'</b>';
+document.querySelector('#main .statBox').appendChild(cps);
+}
+
+function startingFarm(){
+    let farm=farmTypes[0]; 
+    data.farmName = data.farmName || "Stardust Farm";
+    let newFarm = {
+        id: Math.random().toString(36).substring(2, 9),
+        name: data.farmName + "'s First Farm",
+        type: farm.name,
+        production: farm.production,
+        mult: farm.mult,
+        crop: 'wheat',
+        workers: [],
+        truckBusy: false,
+        truckAmount: 0,
+        truckEndTime: 0
+    };
+    data.farms.push(newFarm);
+    data.selectedProperty = newFarm;
+}
+
+// Global property spawning logic, now using Fortune skill
+function spawnProperty(){
+    if(data.currentProperties.length>=(5+data.upgrades.propertyCap)) return; 
+    
+    // Get Fortune Rarity Skill Level (5% per level, max 5)
+    const fortuneLevel = data.upgrades.fortuneRarity || 0;
+    const rarityMultiplier = 1 + (fortuneLevel * 0.05); 
+    
+    let selectedFarmType = null;
+    let totalChance = 0;
+    
+    // 1. Calculate a *modified* spawn chance for each farm type
+    let modifiedFarmTypes = farmTypes.map(f => {
+        // The rarer the item (lower the chance), the more the multiplier helps
+        let effectiveChance = f.spawnChance;
+        if (f.rarity !== 'Common') { 
+            // Increase the chance for Uncommon, Rare, Epic, Legendary
+            effectiveChance = f.spawnChance * rarityMultiplier;
+        }
+        totalChance += effectiveChance;
+        return {...f, effectiveChance};
+    });
+    
+    // 2. Roll the dice
+    let roll = Math.random() * totalChance;
+    let cumulativeChance = 0;
+    
+    for (const f of modifiedFarmTypes) {
+        cumulativeChance += f.effectiveChance;
+        if (roll <= cumulativeChance) {
+            selectedFarmType = f;
+            break;
+        }
+    }
+    
+    if(selectedFarmType){
+        let owner=ownerNames[Math.floor(Math.random()*ownerNames.length)]; 
+        // Use the original (unmodified) farm type data to create the property object
+        let originalFarmData = farmTypes.find(f => f.name === selectedFarmType.name);
+        
+        data.currentProperties.push({...originalFarmData,name:owner+"'s "+originalFarmData.name}); 
+        updateMapUI();
+    }
+}
+setInterval(spawnProperty,30000); 
+spawnProperty();
+
+// Global worker spawning logic, now using Fortune skill
+let workerSpawnInterval=30;let workerCountdown=workerSpawnInterval;
+function spawnWorker(){
+    if(data.hireableWorkers.length>=10) return; 
+    
+    // Get Fortune Rarity Skill Level (5% per level, max 5)
+    const fortuneLevel = data.upgrades.fortuneRarity || 0;
+    const rarityMultiplier = 1 + (fortuneLevel * 0.05); 
+    
+    workerTypes.forEach(wt=>{
+        Object.keys(wt.raritySpawn).forEach(r=>{
+            // Get base spawn chance
+            let baseChance = wt.raritySpawn[r];
+            let effectiveChance = baseChance;
+            
+            // Only apply multiplier to non-Common types that have a spawn chance defined
+            if (r !== 'Common' && baseChance > 0) {
+                effectiveChance = baseChance * rarityMultiplier;
+            }
+            
+            if(Math.random()<effectiveChance){
+                let worker={type:wt.name,rarity:r,cost:wt.cost[r]||0}; 
+                
+                if(wt.name==='Farmer'){
+                    worker.bonus=Math.floor(Math.random()*(wt.bonus[r][1]-wt.bonus[r][0]+1)+wt.bonus[r][0]);
+                }
+                if(wt.name==='Investor'){
+                    worker.bonus=wt.bonus[r];
+                } 
+                
+                // Add truck driver if it's the right rarity and type
+                if(wt.name==='Truck Driver' && r==='Uncommon' && baseChance > 0){ 
+                    data.hireableWorkers.push(worker); 
+                    updateHireableWorkersUI();
+                } else if (wt.name!=='Truck Driver') { // Add all other types
+                    data.hireableWorkers.push(worker); 
+                    updateHireableWorkersUI();
+                }
+            }
+        });
+    }); 
+    
+    workerCountdown=workerSpawnInterval;
+}
+setInterval(spawnWorker,workerSpawnInterval*1000);
+setInterval(()=>{workerCountdown--; if(workerCountdown<0) workerCountdown=0; document.getElementById('workerTimer').textContent=workerCountdown;},1000);
+
+
+function initializeFarm(farm) {
+    farm.truckBusy = farm.truckBusy || false;
+    farm.truckEndTime = farm.truckEndTime || null;
+    farm.truckAmount = farm.truckAmount || 0;
+    farm.id = farm.id || Math.random().toString(36).substring(2, 9);
+    farm.crop = farm.crop || 'wheat'; 
+    farm.workers = farm.workers || [];
+}
+
+
+const bgMusic=document.getElementById('bgMusic'); bgMusic.volume=0.3;
+const settingsButton=document.getElementById('settingsButton'); const settingsPanel=document.getElementById('settingsPanel');
+settingsButton.addEventListener('click',()=>{settingsPanel.style.display=settingsPanel.style.display==='flex'?'none':'flex';});
+document.getElementById('muteMusic').addEventListener('change',()=>{bgMusic.muted=document.getElementById('muteMusic').checked;});
+document.getElementById('musicVolume').addEventListener('input',()=>{bgMusic.volume=document.getElementById('musicVolume').value;});
+
+// REMOVED: const startScreen=document.getElementByd('startScreen');
+
+function loadGame(){
+    let saved=localStorage.getItem('stardustData'); 
+    if(saved){
+        data=JSON.parse(saved); 
+        // Ensure new fields exist on load
+        if(typeof data.stock === 'undefined') data.stock = {corn: 0, potato: 0};
+        if(typeof data.stock.corn === 'undefined') data.stock.corn = 0;
+        if(typeof data.stock.potato === 'undefined') data.stock.potato = 0;
+        if(typeof data.managerHired === 'undefined') data.managerHired = false;
+        if(typeof data.managerRestockTicks === 'undefined') data.managerRestockTicks = 10;
+        // Ensure new skill field exists on load
+        if(typeof data.upgrades.fortuneRarity === 'undefined') data.upgrades.fortuneRarity = 0;
+        // Ensure prestige (now level) is present
+        if(typeof data.prestige === 'undefined') data.prestige = 0;
+        
+        // NEW: Initialize Stock Data on Load
+        if (!data.stocks || data.stocks.length === 0) {
+            data.stocks = STOCKS_CONFIG.map(s => ({...s})); // Deep copy config
+        } else {
+             // Ensure existing stocks have all required fields (like startPrice/volatility if loading an old save)
+             data.stocks = STOCKS_CONFIG.map(config => {
+                let existing = data.stocks.find(s => s.id === config.id);
+                // Preserve owned/price from save, but update other properties from config
+                return existing ? {...config, ...existing} : {...config};
+            });
+        }
+        
+        // Ensure all existing farms have an ID (CRITICAL FIX for selection logic)
+        data.farms.forEach(f => {
+            if (!f.id) f.id = Math.random().toString(36).substring(2, 9);
+            f.workers = f.workers || [];
+            f.crop = f.crop || 'wheat';
+        });
+
+        checkTrucksOnLoad(); 
+        // Apply Dark Mode if saved
+        if(data.darkMode) { document.body.classList.add('dark-mode'); document.getElementById('darkMode').checked = true; }
+        updateUI(); 
+        // REMOVED: if(data.farmName && data.farmName.trim()!==""){startScreen.style.display='none'; document.querySelector('.game').style.filter='none'; bgMusic.play().catch(()=>{});} 
+    } else {
+         // NEW: Initialize Stock Data on New Game
+         data.stocks = STOCKS_CONFIG.map(s => ({...s}));
+    }
+}
+// REMOVED: startScreen.addEventListener('click',...);
+
+// NEW LOGIC: Start game immediately after loading/on new game
+function startGame() {
+    if(!data.farmName || data.farmName.trim()===""){
+        let name=prompt("Enter farm name:"); 
+        if(!name) name="Stardust Farm"; 
+        data.farmName=name; 
+        startingFarm();
+    } 
+    document.querySelector('.game').style.filter='none'; // Ensure the game container is visible
+    bgMusic.play().catch(()=>{}); 
+    if (data.selectedProperty && data.selectedProperty.truckBusy && data.selectedProperty.truckEndTime) { 
+        startTruckProgress(data.selectedProperty, getTruckSpeed()); 
+    }
+    updateUI(); // Ensure UI is fully updated after initialization
+}
+
+
+function saveGame(){localStorage.setItem('stardustData',JSON.stringify(data));}
+setInterval(saveGame,5000);
+function resetGame(){if(confirm("Reset progress?")){localStorage.removeItem('stardustData'); location.reload();}}
+function checkTrucksOnLoad(){ data.farms.forEach(f => { 
+    initializeFarm(f); 
+    if(f.truckBusy && f.truckEndTime){ 
+        if(Date.now() >= f.truckEndTime){ completeTruckDelivery(f); } 
+        else if (data.selectedProperty && f.id === data.selectedProperty.id) { startTruckProgress(f, getTruckSpeed()); } 
+    } 
+});}
+
+loadGame();
+startGame();
+</script>
+</body>
+</html>
